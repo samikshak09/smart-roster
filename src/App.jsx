@@ -57,7 +57,7 @@ export default function App() {
     if (!canSave.current) return
     const timer = setTimeout(() => {
       saveState(state)
-        .then(() => setStatus('Saved to database'))
+        .then(() => setStatus(''))
         .catch(() => setStatus('Database save failed'))
     }, 600)
     return () => clearTimeout(timer)
