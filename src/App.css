@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+:root { --ink: #1e1b4b; --brand: #4f46e5; --line: #e4e4f2; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #f5f5fc; color: var(--ink); }
+main { padding: 20px; }
+header { background: linear-gradient(120deg, #312e81, #4f46e5 60%, #0d9488); color: #fff; padding: 22px 26px; border-radius: 18px; }
+header h1 { margin: 0; font-size: 28px; font-weight: 800; }
+header p { margin: 4px 0 0; opacity: .85; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+.stats div { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: 12px; padding: 12px 16px; }
+.stats b { display: block; font-size: 28px; }
+.stats .bad { border-top-color: #e11d48; } .stats .bad b { color: #e11d48; }
+.stats .warn { border-top-color: #f59e0b; }
+.stats .good { border-top-color: #10b981; }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; }
+.controls input, .controls select, .controls button { font: inherit; font-weight: 600; text-transform: capitalize; padding: 9px 14px; border-radius: 10px; border: 1px solid #c7c7ea; background: #fff; color: var(--ink); cursor: pointer; }
+.controls button { background: var(--brand); border-color: var(--brand); color: #fff; }
+.controls button:hover { background: #3730a3; }
+.controls :focus-visible { outline: 3px solid #5eead4; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 14px 0; font-size: 13px; text-transform: capitalize; }
+.legend i { display: inline-block; font-style: normal; font-weight: 600; min-width: 26px; text-align: center; border-radius: 6px; padding: 2px 4px; margin-right: 6px; }
+.legend em { margin-left: auto; color: #6b6b8f; text-transform: none; }
+.scroll { overflow: auto; max-height: 70vh; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+th, td { padding: 6px 4px; min-width: 28px; text-align: center; border-radius: 6px; }
+thead th { position: sticky; top: 0; z-index: 2; background: #eeeefc; }
+tbody th { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; white-space: nowrap; padding-inline: 10px; }
+thead th:first-child { left: 0; z-index: 3; }
+td { cursor: pointer; font-weight: 600; }
+td:hover { box-shadow: inset 0 0 0 2px var(--brand); }
+.working { background: #d1fae5; color: #065f46; }
+.weekly-off { background: #e9e9f3; color: #55557a; }
+.leave { background: #fde68a; color: #854d0e; }
+.comp-off { background: #fed7aa; color: #9a3412; }
+.holiday { background: #ddd6fe; color: #5b21b6; }
+.available { background: #f6f6fb; color: #8a8aa8; }
+.gap { background: #e11d48; color: #fff; }
+h2 { font-size: 17px; margin: 22px 0 8px; }
+ul { list-style: none; padding: 0; margin: 0; max-height: 260px; overflow: auto; }
+li { background: #fff; border: 1px solid var(--line); border-left: 4px solid #e11d48; border-radius: 8px; padding: 9px 12px; margin-bottom: 6px; font-size: 14px; }
+h2 ~ h2 + ul li { border-left-color: #f59e0b; }
+.suggest { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.suggest button { font: inherit; font-weight: 600; padding: 5px 12px; border: 0; border-radius: 8px; background: #4f46e5; color: #fff; cursor: pointer; }
+nav { display: flex; gap: 8px; padding: 14px 20px 0; }
+nav button, .add, .remove { font: inherit; font-weight: 600; text-transform: capitalize; padding: 7px 16px; border-radius: 999px; border: 1px solid #c7c7ea; background: #fff; color: var(--ink); cursor: pointer; }
+nav button.on { background: var(--ink); color: #fff; }
+nav button:last-child { margin-left: auto; }
+.controls button.plain { background: #fff; color: var(--ink); border-color: #c7c7ea; }
+.add { background: #0d9488; border-color: #0d9488; color: #fff; margin-right: 8px; }
+.remove { color: #e11d48; padding: 4px 10px; }
+td input, td select { font: inherit; padding: 5px; border: 1px solid #c7c7ea; border-radius: 6px; }
+td input[type=number] { width: 56px; }
