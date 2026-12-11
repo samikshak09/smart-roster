@@ -33,6 +33,11 @@ function clean(d) {
   }
 }
 
+const PAGES = [
+  ['roster', 'Schedule', 'See and edit the monthly roster'],
+  ['manage', 'Team & rules', 'People, brands, work rules, leaves and holidays'],
+]
+
 export default function App() {
   const [state, setState] = useState(null)
   const [tab, setTab] = useState('roster')
@@ -47,7 +52,7 @@ export default function App() {
       })
       .catch(() => {
         setState(load())
-        setStatus('Offline: saving in this browser only')
+        setStatus('Offline: changes are saved in this browser only')
       })
   }, [])
 
@@ -58,28 +63,39 @@ export default function App() {
     const timer = setTimeout(() => {
       saveState(state)
         .then(() => setStatus(''))
-        .catch(() => setStatus('Database save failed'))
+        .catch(() => setStatus('Could not save to the database'))
     }, 600)
     return () => clearTimeout(timer)
   }, [state])
 
-  if (!state) return <p>Loading...</p>
+  if (!state) return <p className="loading">Loading your roster...</p>
 
   const setData = (data) => setState((s) => ({ ...s, data: clean(data) }))
   const setSaved = (saved) => setState((s) => ({ ...s, saved }))
 
   return (
-    <>
-      <nav>
-        {['roster', 'manage'].map((t) => (
-          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>
-        ))}
-        <span>{status}</span>
-        <button onClick={() => setState(fresh())}>Reset sample data</button>
-      </nav>
-      {tab === 'roster'
-        ? <Roster data={state.data} setData={setData} saved={state.saved} setSaved={setSaved} />
-        : <Manage data={state.data} setData={setData} />}
-    </>
+    <div className="shell">
+      <aside className="side">
+        <div className="logo"><span>SR</span> Smart Roster</div>
+        <nav>
+          {PAGES.map(([id, label, help]) => (
+            <button key={id} className={tab === id ? 'on' : ''} title={help} onClick={() => setTab(id)}>
+              <b>{label}</b>
+              <small>{help}</small>
+            </button>
+          ))}
+        </nav>
+        <button className="reset" title="Puts back the original example team, brands and leaves. Your changes will be lost."
+          onClick={() => window.confirm('Replace everything with the original sample data?') && setState(fresh())}>
+          Reset sample data
+        </button>
+      </aside>
+      <div className="content">
+        {status && <div className="banner">{status}</div>}
+        {tab === 'roster'
+          ? <Roster data={state.data} setData={setData} saved={state.saved} setSaved={setSaved} />
+          : <Manage data={state.data} setData={setData} />}
+      </div>
+    </div>
   )
 }
