@@ -38,9 +38,13 @@ export const assignments = [];
 
 const LOAD = 0.3;
 
+// Each pod works one shift, so people never clash with their own backups
+const SHIFTS = ['Morning', 'Morning', 'Evening', 'Evening'];
+let shift = 'Morning';
+
 function addProcess(brandId, type, calendar, minStaff = 1, minStaffByDay = {}) {
   const id = `${brandId}-${type}`;
-  processes.push({ id, brandId, type, calendar, minStaff, minStaffByDay });
+  processes.push({ id, brandId, type, calendar, minStaff, minStaffByDay, shift });
   return id;
 }
 
@@ -51,6 +55,7 @@ function assign(employeeId, processId, role) {
 POD_PLAN.forEach((plan, p) => {
   const podId = `pod${p + 1}`;
   const singles = [];
+  shift = SHIFTS[p];
 
   plan.brands.forEach((size) => {
     const b = brands.length;
@@ -64,6 +69,7 @@ POD_PLAN.forEach((plan, p) => {
         name: NAMES[n],
         podId,
         preferredOff: n % 7,
+        fixedOff: null,
         maxLoad: 1.2,
       };
       employees.push(emp);
@@ -89,6 +95,9 @@ POD_PLAN.forEach((plan, p) => {
           [addProcess(brandId, 'NDR', 'NO_SUN_HOLIDAYS'), [1]],
         ];
 
+    // Different fixed weekly offs inside one brand (Sunday, Wednesday, Friday)
+    if (size >= 2) team.forEach((id, i) => { employees.find((e) => e.id === id).fixedOff = [0, 3, 5][i]; });
+
     layout.forEach(([pid, primary]) => {
       team.forEach((emp, i) => assign(emp, pid, primary.includes(i) ? 'primary' : 'backup'));
     });
@@ -108,7 +117,6 @@ export const holidays = [{ date: '2027-01-26', name: 'Republic Day' }];
 export const leaves = [
   { employeeId: 'e1', date: '2027-01-12', type: 'leave' }, // single-person brand
   { employeeId: 'e1', date: '2027-01-13', type: 'leave' },
-  { employeeId: 'e2', date: '2027-01-12', type: 'leave' },
   { employeeId: 'e6', date: '2027-01-18', type: 'leave' }, // 3-person brand
   { employeeId: 'e10', date: '2027-01-22', type: 'comp-off' },
 ];
