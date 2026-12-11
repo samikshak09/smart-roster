@@ -55,28 +55,28 @@ api/explain.js             AI explanation endpoint
 ## Tell us how you think
 
 **1. How did you model the data?**
-Plain records: employees (pod, hours per day, fixed weekly off, preferred weekly off, max workload), pods (with lead), brands (belong to a pod), processes (belong to a brand: calendar, shift, people needed per weekday), assignments (person to process, primary or backup, with a load value), leaves (full day, half day, comp-off), holidays, and manager-approved covers. Brand calendars live on the process, separate from employee schedules, so a brand can be closed while a person is still rostered. The saved roster is only the weekly offs per person; everything else (who works what, gaps) is recomputed from the rules each time, so it never goes out of date.
+Plain records: employees, pods (with a lead), brands (in a pod), processes (calendar, shift, people needed per weekday), assignments (person to process, primary or backup), leaves, holidays and approved covers. The brand calendar sits on the process, separate from employee schedules. Only each person's weekly offs are saved; coverage and gaps are recomputed every time, so they never go stale.
 
 **2. How does generation and constraint checking work?**
-Two steps. First, a planner gives each person one weekly off per full week. It scores each day (would this break a brand, is a partner already away, is it their preferred day, is it their fixed day) and picks the cheapest, keeping runs to 6 working days. A repair pass moves offs to remove gaps. Second, a coverage checker walks every day: primaries first, then backups using spare capacity, then approved covers. If a process has fewer people than required it records a gap with a reason per unavailable person. The same checker runs after every manual edit, so manual changes are validated the same way.
+The planner gives each person one weekly off per full week, choosing the day that least hurts coverage (and respecting fixed and preferred days, max 6 days in a row), then a repair pass fixes gaps. A coverage checker then walks every day: primaries, then backups, then approved covers, and records a gap with reasons if a process is short. The same checker validates manual edits.
 
-**3. How do you handle single-person brands versus multi-person brands?**
-A single-person brand has a backup (the next single-person employee in the pod). The planner avoids giving the main person an off on a day the backup cannot cover, and the checker uses the backup automatically and marks the day as "backup cover". Multi-person brands set people needed per process and per weekday (for example 2 on weekdays, 1 on Sunday); the planner staggers offs between partners, and people in one brand can have different fixed offs.
+**3. Single-person versus multi-person brands?**
+Single-person brands get a backup in the same pod, and the planner avoids offs the backup cannot cover. Multi-person brands set people needed per process and weekday, and offs are staggered between partners.
 
-**4. What happens if the one employee who manages all of a brand's processes is unavailable?**
-If there is a backup, it covers and the day shows as backup cover. If not, or the backup is also away or at their workload limit, each process becomes a coverage gap. The gap lists every assigned person and why they are unavailable, and offers up to three free people (same pod first, excluding half-day and shift-clashing people). The manager assigns one, and the roster rechecks. If nobody is free, the gap stays and publishing stays blocked.
+**4. The only person for a brand is unavailable?**
+The backup covers and the day is marked "backup cover". If nobody can, it becomes a gap that names who is unavailable and why, and suggests up to three free people (same pod first). Publishing stays blocked until it is fixed.
 
-**5. How do you deal with conflicting requirements or insufficient staffing?**
-Rules are split into mandatory (coverage, one off per week, max 6 days in a row, workload limit, shift clash, fixed weekly off) and preferences (preferred off day). The roster is never made to look valid: a conflict is shown as a gap or warning with a reason, and Publish is disabled until mandatory issues are fixed. Preference misses are listed separately and do not block. "Explain with AI" gives a short plain-language explanation and suggestion.
+**5. Conflicting requirements or insufficient staffing?**
+Rules are mandatory (coverage, weekly off, 6-day limit, workload, shifts, fixed off) or preferences. Conflicts are shown with reasons, never hidden. Mandatory ones block Publish; preference misses are only listed.
 
-**6. What is automated and what stays under human control?**
-Automated: weekly-off planning, coverage checking, conflict detection, cover suggestions, notifications. Human: approving leaves, assigning cover (or the "Assign suggested cover" action, which the manager triggers), manual day edits, and publishing. The system suggests and checks; it never silently changes a published roster. If the roster changes after publishing, a notification tells the manager to publish again.
+**6. Automated versus human control?**
+Automated: planning, checking, conflict detection, cover suggestions, notifications. Human: leave approval, assigning cover, manual edits and publishing. Nothing changes a published roster silently.
 
-**7. What would change if the team and brand count doubled?**
-The checker is cheap (people x days x processes), so it scales. The planner is a greedy heuristic and its quality would drop when many people depend on the same few backups. I would move planning to a constraint solver (for example OR-Tools CP-SAT) so weekly offs, backups and fairness are optimised together, store data in proper tables instead of one JSON record, add authentication and per-pod permissions, and generate in a background job.
+**7. If the team and brand count doubled?**
+The checker scales fine. I would replace the greedy planner with a constraint solver (OR-Tools), use proper database tables instead of one JSON record, add login and permissions, and run generation as a background job.
 
-**8. What would you build with one more week?**
-An approval flow (pod lead reviews, manager publishes), comparison of alternative roster plans (balanced vs preference-first vs coverage-first), a fairness view of weekly offs per person, real shift times with overlap checks, emailed notifications, Excel export, and automated tests for the planner.
+**8. One more week?**
+Approval flow for pod leads, comparison of alternative plans, a fairness view of weekly offs, real shift times, email notifications, Excel export and automated tests.
 
 ## Assumptions and limitations
 
