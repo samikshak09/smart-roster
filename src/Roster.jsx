@@ -53,20 +53,33 @@ export default function Roster({ data, setData, saved, setSaved }) {
   plan.days.forEach((d, i) => {
     if (d.dow !== 1 || i + 6 >= plan.days.length) return
     const week = plan.days.slice(i, i + 7)
-    people.forEach((e) => {
+    data.employees.forEach((e) => {
       const count = week.filter((x) => plan.offs[e.id].has(x.date)).length
-      if (count !== 1) weekWarnings.push(`${e.name}: ${count} weekly offs in week of ${d.date}`)
+      if (count !== 1) weekWarnings.push({ id: e.id, text: `${e.name}: ${count} weekly offs in week of ${d.date}` })
     })
   })
 
-  people.forEach((e) => {
+  data.employees.forEach((e) => {
     let run = 0
     plan.days.forEach((d) => {
       const rest = plan.offs[e.id].has(d.date) || leaves.some((l) => l.employeeId === e.id && l.date === d.date)
       run = rest ? 0 : run + 1
-      if (run === 7) weekWarnings.push(`${e.name}: more than 6 days in a row, reached ${d.date}`)
+      if (run === 7) weekWarnings.push({ id: e.id, text: `${e.name}: more than 6 days in a row, reached ${d.date}` })
     })
   })
+
+  result.overloads.forEach((o) => weekWarnings.push({
+    id: o.employeeId,
+    text: `${empName(o.employeeId)}: over load limit on ${o.date}, cannot take ${procLabel(o.processId)}`,
+  }))
+  const inView = (x) => people.some((e) => e.id === (x.id ?? x.employeeId))
+  const warnings = weekWarnings.filter(inView)
+  const misses = result.preferenceMisses.filter(inView)
+
+  // Publishing checks the whole company, not just the current view
+  const version = [...JSON.stringify(result.roster)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)
+  const blockers = result.gaps.length + weekWarnings.length
+  const published = saved.published === version && !blockers
 
   // Click cycles: working -> weekly off -> leave -> working
   function toggle(empId, date) {
@@ -79,7 +92,7 @@ export default function Roster({ data, setData, saved, setSaved }) {
       set.delete(date)
       setLeaves([...leaves, { employeeId: empId, date, type: 'leave' }])
     } else set.add(date)
-    setSaved({ month, offs: { ...saved.offs, [empId]: [...set] } })
+    setSaved({ ...saved, offs: { ...saved.offs, [empId]: [...set] } })
   }
 
   return (
@@ -92,7 +105,7 @@ export default function Roster({ data, setData, saved, setSaved }) {
         <div><b>{people.length}</b>employees</div>
         <div><b>{procIds.size}</b>processes</div>
         <div className={gaps.length ? 'bad' : 'good'}><b>{gaps.length}</b>coverage gaps</div>
-        <div className={weekWarnings.length ? 'warn' : 'good'}><b>{weekWarnings.length}</b>rule warnings</div>
+        <div className={warnings.length ? 'warn' : 'good'}><b>{warnings.length}</b>rule warnings</div>
       </section>
       <div className="controls">
         <input type="month" value={month} onChange={(e) => {
@@ -100,6 +113,13 @@ export default function Roster({ data, setData, saved, setSaved }) {
           setSaved(buildPlan(data, e.target.value))
         }} />
         <button onClick={() => setSaved(buildPlan(data, month))}>Regenerate</button>
+        <button disabled={blockers > 0 || published} onClick={() => setSaved({ ...saved, published: version })}>
+          {published ? 'Published' : 'Publish'}
+        </button>
+        <span className="note">
+          {blockers ? `Fix ${blockers} company-wide issues to publish`
+            : saved.published && !published ? 'Changed since last publish' : ''}
+        </span>
         <select value={view} onChange={(e) => {
           setView(e.target.value)
           setPick(OPTIONS[e.target.value][0]?.[0] ?? '')
@@ -176,9 +196,18 @@ export default function Roster({ data, setData, saved, setSaved }) {
         ))}
       </ul>
 
-      <h2>{weekWarnings.length} weekly-off rule warnings</h2>
-      <ul>{weekWarnings.map((w) => <li key={w}>{w}</li>)}</ul>
-      <p>{result.preferenceMisses.filter((p) => people.some((e) => e.id === p.employeeId)).length} weekly offs fall outside the preferred day.</p>
+      <h2>{warnings.length} rule warnings (mandatory)</h2>
+      <ul>{warnings.map((w, i) => <li key={i}>{w.text}</li>)}</ul>
+      <details>
+        <summary>{misses.length} preference violations (does not block publishing)</summary>
+        <ul>
+          {misses.map((p) => (
+            <li key={p.employeeId + p.date}>
+              {empName(p.employeeId)}: weekly off on {p.date}, not their preferred day
+            </li>
+          ))}
+        </ul>
+      </details>
     </main>
   )
 }

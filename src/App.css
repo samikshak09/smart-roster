@@ -49,3 +49,7 @@ nav button:last-child { margin-left: auto; }
 .remove { color: #e11d48; padding: 4px 10px; }
 td input, td select { font: inherit; padding: 5px; border: 1px solid #c7c7ea; border-radius: 6px; }
 td input[type=number] { width: 56px; }
+.controls button:disabled { background: #c7c7ea; border-color: #c7c7ea; cursor: not-allowed; }
+.note { align-self: center; font-size: 13px; color: #b45309; }
+.controls .note { border: 0; }
+summary { cursor: pointer; font-weight: 600; margin: 18px 0 8px; }

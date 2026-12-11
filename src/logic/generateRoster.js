@@ -87,7 +87,52 @@ export function planWeeklyOffs(data, days) {
       offs[emp.id].add(best.date);
     });
   });
+  repair(data, days, offs, weeks);
   return offs;
+}
+
+// Longest run of days without a weekly off or leave
+function longestRun(data, days, offs, empId) {
+  let run = 0;
+  let max = 0;
+  days.forEach((d) => {
+    run = offs[empId].has(d.date) || leaveOn(data, empId, d.date) ? 0 : run + 1;
+    max = Math.max(max, run);
+  });
+  return max;
+}
+
+// Second pass: if a weekly off causes a gap, move that person's offs to another
+// weekday, for the gap week and if needed the weeks before it (keeps runs <= 6)
+function repair(data, days, offs, weeks) {
+  let gaps = computeCoverage(data, days, offs).gaps;
+  const tryMove = () => gaps.some((gap) => gap.reasons.some(({ employeeId, reason }) => {
+    if (reason !== 'weekly-off') return false;
+    const at = weeks.findIndex((w) => w.some((d) => d.date === gap.date));
+    const original = offs[employeeId];
+
+    for (let start = at; start >= 0; start--) {
+      for (let dow = 0; dow < 7; dow++) {
+        const trial = new Set(original);
+        weeks.slice(start, at + 1).forEach((week) => {
+          const target = week.find((d) => d.dow === dow);
+          if (!target || leaveOn(data, employeeId, target.date)) return;
+          if (!week.some((d) => trial.has(d.date))) return;
+          week.forEach((d) => trial.delete(d.date));
+          trial.add(target.date);
+        });
+        offs[employeeId] = trial;
+        const next = computeCoverage(data, days, offs).gaps;
+        if (next.length < gaps.length && longestRun(data, days, offs, employeeId) <= 6) {
+          gaps = next;
+          return true;
+        }
+        offs[employeeId] = original;
+      }
+    }
+    return false;
+  }));
+  while (tryMove());
 }
 
 // Also used to re-validate after manual edits or new leave
@@ -97,6 +142,7 @@ export function computeCoverage(data, days, offs) {
   const coverage = [];
   const gaps = [];
   const preferenceMisses = [];
+  const overloads = [];
 
   days.forEach((day) => {
     const load = {};
@@ -141,7 +187,10 @@ export function computeCoverage(data, days, offs) {
 
     // All primaries first, so backups only use spare capacity
     open.forEach((slot) => {
-      candidates(slot, 'primary').filter((a) => isFree(a) && hasRoom(a)).forEach((a) => give(slot, a));
+      candidates(slot, 'primary').filter(isFree).forEach((a) => {
+        if (hasRoom(a)) give(slot, a);
+        else overloads.push({ employeeId: a.employeeId, date: day.date, processId: slot.process.id });
+      });
     });
 
     open.forEach((slot) => {
@@ -190,7 +239,7 @@ export function computeCoverage(data, days, offs) {
     }
   });
 
-  return { days, roster, coverage, gaps, preferenceMisses };
+  return { days, roster, coverage, gaps, preferenceMisses, overloads };
 }
 
 export function generateRoster(data, year, month) {
