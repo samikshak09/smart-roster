@@ -72,6 +72,7 @@ export default function Roster({ data, setData, saved, setSaved, info, go, notif
   const [search, setSearch] = useState('')
   const [podFilter, setPodFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [built, setBuilt] = useState(false)
 
   const options = {
     company: [],
@@ -171,6 +172,14 @@ export default function Roster({ data, setData, saved, setSaved, info, go, notif
     if (['leave', 'comp-off', 'half-day'].includes(status)) {
       notify(`${empName(empId)}: ${LEAVE_TYPES.find((t) => t[0] === status)[1].toLowerCase()} added for ${fmt(date)}.`)
     }
+  }
+
+  // Re-plan the weekly offs and show a clear confirmation
+  function buildRoster() {
+    setSaved(buildPlan(data, month))
+    notify(`Roster for ${month} was built. Weekly offs were re-planned for all ${data.employees.length} people.`)
+    setBuilt(true)
+    setTimeout(() => setBuilt(false), 2500)
   }
 
   function assignCover(g, e) {
@@ -319,7 +328,7 @@ export default function Roster({ data, setData, saved, setSaved, info, go, notif
           <Dropdown btnClass="btn k-teal" label="✨ Auto">
             <Item title="Assign suggested cover" text="Fills every gap with the best free person." onClick={coverAllGaps} />
             <Item title="Re-plan weekly offs" text="Gives each person one day off a week, keeping brands covered."
-              onClick={() => setSaved(buildPlan(data, month))} />
+              onClick={buildRoster} />
           </Dropdown>
           <button className="btn accent" disabled={blockers > 0 || published}
             title="Locks in this roster. Only possible when nothing needs attention."
@@ -378,7 +387,7 @@ export default function Roster({ data, setData, saved, setSaved, info, go, notif
             <Item title="Public holiday" text="Add a holiday date." onClick={() => go('holidays')} />
           </Dropdown>
           <button className="btn dark" title="Re-plans every weekly off automatically. This replaces weekly offs you changed by hand."
-            onClick={() => setSaved(buildPlan(data, month))}>Build Roster</button>
+            onClick={buildRoster}>{built ? 'Roster built ✓' : 'Build Roster'}</button>
         </div>
 
         <div className="tool-row views">
